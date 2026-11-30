@@ -1,0 +1,43 @@
+{
+  "model": "rice_disease_model_best.keras",
+  "test_samples": 3822,
+  "n_classes": 14,
+  "overall_accuracy": 0.9791,
+  "f1_macro": 0.9707,
+  "f1_weighted": 0.9793,
+  "mcc": 0.9772,
+  "auc_macro": 0.9998,
+  "auc_micro": 0.9998,
+  "auc_per_class": {
+    "bacterial_leaf_blight": 1.0,
+    "brown_spot": 0.9997,
+    "false_smut": 1.0,
+    "healthy": 0.9999,
+    "healthy_flowers": 0.999,
+    "leaf_blast": 0.9994,
+    "leaf_scald": 1.0,
+    "leaf_smut": 1.0,
+    "narrow_brown_spot": 1.0,
+    "neck_blast": 1.0,
+    "rice_hispa": 1.0,
+    "sheath_blight": 1.0,
+    "tungro": 1.0,
+    "unhealthy_flowers": 0.999
+  },
+  "per_class_accuracy": {
+    "bacterial_leaf_blight": 100.0,
+    "brown_spot": 97.37,
+    "false_smut": 100.0,
+    "healthy": 94.63,
+    "healthy_flowers": 86.0,
+    "leaf_blast": 93.09,
+    "leaf_scald": 100.0,
+    "leaf_smut": 100.0,
+    "narrow_brown_spot": 99.74,
+    "neck_blast": 100.0,
+    "rice_hispa": 100.0,
+    "sheath_blight": 100.0,
+    "tungro": 100.0,
+    "unhealthy_flowers": 91.0
+  }
+}
