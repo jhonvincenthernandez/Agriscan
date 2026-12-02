@@ -1193,7 +1193,44 @@ class PlantingRecord(SoftDeleteModel, TimeStampedModel):
                     }
                 )
 
-        # NOTE: No hard cap on planting cycles; only date/area validations apply.
+        # Prevent new duplicate active planting cycles with the same field,
+        # variety, season, and planting date. On edit, only re-check when the
+        # identity fields change, so existing duplicates can still be fixed
+        # or restored.
+        if self.field_id and self.variety_id and self.season and self.planting_date:
+            should_check_duplicates = True
+            if self.pk:
+                original = PlantingRecord.all_objects.filter(pk=self.pk).values(
+                    'field_id', 'variety_id', 'season', 'planting_date'
+                ).first()
+                if original:
+                    should_check_duplicates = (
+                        original['field_id'] != self.field_id
+                        or original['variety_id'] != self.variety_id
+                        or original['season'] != self.season
+                        or original['planting_date'] != self.planting_date
+                    )
+
+            if should_check_duplicates:
+                duplicates = PlantingRecord.objects.filter(
+                    field_id=self.field_id,
+                    variety_id=self.variety_id,
+                    season=self.season,
+                    planting_date=self.planting_date,
+                )
+                if self.pk:
+                    duplicates = duplicates.exclude(pk=self.pk)
+                if duplicates.exists():
+                    raise ValidationError(
+                        {
+                            'planting_date': (
+                                'A planting record with the same field, variety, season, '
+                                'and planting date already exists.'
+                            )
+                        }
+                    )
+
+        # No hard cap on planting cycles. Duplicate active cycles are blocked above.
 
     def _get_active_harvest(self):
         """Return the active harvest record for this planting, if any."""
