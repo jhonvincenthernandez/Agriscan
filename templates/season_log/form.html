@@ -188,6 +188,7 @@
           <div class="agri-alert agri-alert-info mb-4">
             <label for="id_planting_picker" class="block text-sm font-semibold mb-1">
               {{ form.planting.label }}
+              {% if form.planting.field.required %}<span class="text-[var(--color-danger)]">*</span>{% endif %}
             </label>
             {{ form.planting }}
             <div id="planting-summary" class="hidden mt-4 agri-card p-4" style="box-shadow: none; border: 1px solid var(--color-info-border); background: var(--color-surface);">
@@ -208,9 +209,8 @@
             <div>
               <p class="text-sm font-medium">No available planting records</p>
               <p class="text-xs text-[var(--color-text-secondary)] mt-0.5">
-                All active plantings already have a season log, or no planting records exist yet.
-                Fill in the fields below manually, or
-                <a href="{% url 'polls:planting_create' %}" class="text-[var(--color-brand)] hover:underline font-medium">create a planting record first</a>.
+                All active plantings already have a season log, or no planned or ongoing plantings exist yet.
+                <a href="{% url 'polls:planting_create' %}" class="text-[var(--color-brand)] hover:underline font-medium">Create a planting record first</a>.
               </p>
             </div>
           </div>

@@ -6579,22 +6579,12 @@ def _build_plantings_json(farmer):
     if not farmer:
         return json.dumps({})
     qs = PlantingRecord.objects.filter(
-        field__owner=farmer, is_active=True, season_log__isnull=True
-    ).select_related('field', 'variety').order_by('-planting_date')
-    existing_seasons = SeasonLog.objects.filter(
-        farmer=farmer,
+        field__owner=farmer,
         is_active=True,
-    ).values_list('field_id', 'season_year', 'season_type')
-    from django.db.models import Q
-    duplicate_planting_filters = Q()
-    for field_id, season_year, season_type in existing_seasons:
-        duplicate_planting_filters |= Q(
-            field_id=field_id,
-            planting_date__year=season_year,
-            season=season_type,
-        )
-    if duplicate_planting_filters:
-        qs = qs.exclude(duplicate_planting_filters)
+        season_log__isnull=True,
+    ).exclude(
+        status__in=['harvested', 'failed', 'cancelled']
+    ).select_related('field', 'variety').order_by('-planting_date')
     data = {}
     for p in qs:
         data[str(p.pk)] = {
@@ -6664,7 +6654,14 @@ def season_log_create(request):
         if form.is_valid():
             log        = form.save(commit=False)
             log.farmer = target_profile if target_profile else profile
-            if SeasonLog.objects.filter(
+
+            # Link the chosen PlantingRecord.
+            chosen_planting = form.cleaned_data.get('planting')
+            if chosen_planting:
+                log.planting = chosen_planting
+
+            # Field/year/season uniqueness is enforced only for unlinked logs.
+            if log.planting_id is None and SeasonLog.objects.filter(
                 farmer=log.farmer,
                 field=log.field,
                 season_year=log.season_year,
@@ -6683,10 +6680,7 @@ def season_log_create(request):
                     'target_has_fields': target_has_fields,
                     'plantings_json': _build_plantings_json(target_profile),
                 })
-            # Link the chosen PlantingRecord (non-model field — apply manually)
-            chosen_planting = form.cleaned_data.get('planting')
-            if chosen_planting:
-                log.planting = chosen_planting
+
             try:
                 log.save()
                 if chosen_planting:
@@ -6695,7 +6689,7 @@ def season_log_create(request):
                 messages.success(request, f"Season log created: {log.season_label} @ {log.field.name}")
                 return redirect('polls:season_log_detail', pk=log.pk)
             except IntegrityError:
-                form.add_error(None, "A season log for this field, year, and season type already exists.")
+                form.add_error(None, "A season log already exists for the selected planting.")
     else:
         from django.utils import timezone as tz
         form = SeasonLogForm(
@@ -6746,20 +6740,39 @@ def season_log_edit(request, pk):
     if request.method == 'POST':
         form = SeasonLogForm(request.POST, instance=log, owner_profile=target_profile)
         if form.is_valid():
-            try:
-                log = form.save()
-                matching_planting = _link_matching_planting(log)
-                if matching_planting:
-                    _sync_linked_season_log(matching_planting)
-                if log.planting_id:
-                    _sync_linked_season_log(
-                        PlantingRecord.objects.get(pk=log.planting_id)
-                    )
-                    log.refresh_from_db()
-                messages.success(request, "Season log updated.")
-                return redirect('polls:season_log_detail', pk=log.pk)
-            except IntegrityError:
-                form.add_error(None, "A season log for this field, year, and season type already exists.")
+            log = form.save(commit=False)
+
+            # Field/year/season uniqueness is enforced only for unlinked logs.
+            duplicate_unlinked = (
+                log.planting_id is None
+                and SeasonLog.objects.filter(
+                    farmer=log.farmer,
+                    field=log.field,
+                    season_year=log.season_year,
+                    season_type=log.season_type,
+                    is_active=True,
+                ).exclude(pk=log.pk).exists()
+            )
+            if duplicate_unlinked:
+                form.add_error(
+                    None,
+                    "A season log for this field, year, and season type already exists.",
+                )
+            else:
+                try:
+                    log.save()
+                    matching_planting = _link_matching_planting(log)
+                    if matching_planting:
+                        _sync_linked_season_log(matching_planting)
+                    if log.planting_id:
+                        _sync_linked_season_log(
+                            PlantingRecord.objects.get(pk=log.planting_id)
+                        )
+                        log.refresh_from_db()
+                    messages.success(request, "Season log updated.")
+                    return redirect('polls:season_log_detail', pk=log.pk)
+                except IntegrityError:
+                    form.add_error(None, "A season log already exists for the selected planting.")
     else:
         form = SeasonLogForm(instance=log, owner_profile=target_profile)
 

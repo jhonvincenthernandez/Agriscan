@@ -1983,7 +1983,8 @@ class SeasonLog(SoftDeleteModel, TimeStampedModel):
 
     class Meta:
         ordering = ['-season_year', '-date_started']
-        unique_together = [('farmer', 'field', 'season_year', 'season_type')]
+        # One season log per planting is enforced by the OneToOneField.
+        # Field/year/season uniqueness for unlinked logs is enforced in the views.
         indexes = [
             models.Index(fields=['farmer', 'season_year']),
             models.Index(fields=['field', 'season_year']),

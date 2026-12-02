@@ -2419,7 +2419,7 @@ class SeasonLogForm(forms.ModelForm):
     planting = forms.ModelChoiceField(
         queryset=PlantingRecord.objects.none(),
         required=False,
-        label='Link to Existing Planting ',
+        label='Link to Existing Planting',
         widget=forms.Select(attrs={
             'class': 'w-full px-4 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-green-500 focus:border-transparent',
             'id': 'id_planting_picker',
@@ -2550,19 +2550,6 @@ class SeasonLogForm(forms.ModelForm):
                 is_active=True,
                 season_log__isnull=True,
             ).exclude(status__in=['harvested', 'failed', 'cancelled'])
-            existing_seasons = SeasonLog.objects.filter(
-                farmer=owner_profile,
-                is_active=True,
-            ).values_list('field_id', 'season_year', 'season_type')
-            duplicate_planting_filters = Q()
-            for field_id, season_year, season_type in existing_seasons:
-                duplicate_planting_filters |= Q(
-                    field_id=field_id,
-                    planting_date__year=season_year,
-                    season=season_type,
-                )
-            if duplicate_planting_filters:
-                qs = qs.exclude(duplicate_planting_filters)
 
             instance_planting_id = getattr(getattr(self, 'instance', None), 'planting_id', None)
             if instance_planting_id:
@@ -2571,6 +2558,11 @@ class SeasonLogForm(forms.ModelForm):
             self.fields['planting'].queryset = qs.select_related('field', 'variety').order_by('-planting_date')
         else:
             self.fields['planting'].queryset = PlantingRecord.objects.none()
+
+        # New logs must link to an active planting. Existing unlinked logs
+        # remain editable so legacy records are not blocked.
+        if not self.instance.pk:
+            self.fields['planting'].required = True
         self.fields['variety'].queryset = RiceVariety.objects.filter(
             is_active=True
         ).order_by('name')
@@ -2638,6 +2630,7 @@ class SeasonLogForm(forms.ModelForm):
         planting = cleaned_data.get('planting') or self._resolve_planting_source()
 
         if planting:
+            cleaned_data['planting'] = planting
             actual_harvest_date = planting.actual_harvest_date
             if actual_harvest_date is None:
                 active_harvest = HarvestRecord.all_objects.filter(
