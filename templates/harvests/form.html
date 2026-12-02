@@ -90,7 +90,7 @@
                           <option
                             value="{{ form.instance.planting.pk }}"
                             data-ecosystem-type="{{ form.instance.planting.ecosystem_type|default_if_none:'' }}"
-                            data-area-ha="{{ form.instance.planting.field.area_ha|default_if_none:''|floatformat:2 }}"
+                            data-area-ha="{{ form.instance.planting.area_planted_ha|default:form.instance.planting.field.area_hectares|floatformat:2 }}"
                             data-planting-date="{{ form.instance.planting.planting_date|date:'Y-m-d' }}"
                             data-grain-quality="{{ form.instance.planting.variety.grain_quality|default_if_none:'' }}"
                             {% if not current_value_str or current_value_str == instance_value %}selected{% endif %}
@@ -103,6 +103,7 @@
                               No variety
                             {% endif %}
                             ({{ form.instance.planting.season|default_if_none:''|capfirst }})
+                            · {{ form.instance.planting.area_planted_ha|default:form.instance.planting.field.area_hectares|floatformat:2 }} ha
                           </option>
                         {% endif %}
 
@@ -112,7 +113,7 @@
                               <option
                                 value="{{ obj.pk }}"
                                 data-ecosystem-type="{{ obj.ecosystem_type|default_if_none:'' }}"
-                                data-area-ha="{{ obj.field.area_ha|default_if_none:''|floatformat:2 }}"
+                                data-area-ha="{{ obj.area_planted_ha|default:obj.field.area_hectares|floatformat:2 }}"
                                 data-planting-date="{{ obj.planting_date|date:'Y-m-d' }}"
                                 data-grain-quality="{{ obj.variety.grain_quality|default_if_none:'' }}"
                                 {% if pid == current_value_str or pid == instance_value %}selected{% endif %}
@@ -125,6 +126,7 @@
                                   No variety
                                 {% endif %}
                                 ({{ obj.season|default_if_none:''|capfirst }})
+                                · {{ obj.area_planted_ha|default:obj.field.area_hectares|floatformat:2 }} ha
                               </option>
                             {% endwith %}
                           {% endif %}

@@ -628,6 +628,17 @@ class HarvestRecordForm(forms.ModelForm):
         if planting and planting.variety:
             cleaned['grain_quality'] = planting.variety.grain_quality or ''
 
+        # Area harvested must stay within the area of the selected planting record.
+        # Fallback to the field size when the planting area is not set.
+        area_harvested = cleaned.get('area_harvested_ha')
+        if planting and area_harvested is not None:
+            max_area = planting.area_planted_ha or planting.field.area_hectares
+            if max_area and area_harvested > max_area:
+                self.add_error(
+                    'area_harvested_ha',
+                    f"Area harvested cannot exceed the planting record's area ({max_area} ha).",
+                )
+
         # Allow editing an existing harvest record even if the planting already has one.
         # The `planting.harvest_record_id` is only validated when it's a different record.
         if planting:
