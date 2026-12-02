@@ -1486,6 +1486,15 @@ class HarvestRecord(SoftDeleteModel):
         indexes = [models.Index(fields=['harvest_date']), models.Index(fields=['is_active'])]
 
     def save(self, *args, **kwargs):
+        # Remember the previous planting so a reassignment can restore its state.
+        previous_planting_id = None
+        if self.pk:
+            previous_planting_id = (
+                HarvestRecord.all_objects.filter(pk=self.pk)
+                .values_list('planting_id', flat=True)
+                .first()
+            )
+
         # Auto-calculate yield per hectare (tons/ha).
         if self.area_harvested_ha and self.area_harvested_ha != 0:
             self.yield_tons_per_ha = Decimal(self.actual_yield_tons) / Decimal(self.area_harvested_ha)
@@ -1508,6 +1517,11 @@ class HarvestRecord(SoftDeleteModel):
             actual_harvest_date=self.harvest_date,
         )
 
+        # If the harvest was moved to a different planting, restore the old
+        # planting's status and harvest-related values right away.
+        if previous_planting_id and previous_planting_id != self.planting_id:
+            self._sync_related_state(planting_id=previous_planting_id)
+
         # Sync actual harvest date with yield predictions for training
         from .models import YieldPrediction  # local import to avoid circular
         YieldPrediction.objects.filter(planting=self.planting).update(actual_harvest_date=self.harvest_date)
@@ -1520,13 +1534,14 @@ class HarvestRecord(SoftDeleteModel):
         season_log.actual_yield_sacks = self.actual_yield_tons * Decimal('20')
         season_log.save(update_fields=['date_harvested', 'actual_yield_sacks'])
 
-    def _sync_related_state(self):
-        planting = PlantingRecord.objects.filter(pk=self.planting_id).first()
+    def _sync_related_state(self, planting_id=None):
+        planting_id = planting_id or self.planting_id
+        planting = PlantingRecord.objects.filter(pk=planting_id).first()
         if not planting:
             return
 
         active_harvest = HarvestRecord.all_objects.filter(
-            planting_id=self.planting_id,
+            planting_id=planting_id,
             is_active=True,
         ).exclude(pk=self.pk).first()
         new_status = planting.get_lifecycle_status()
