@@ -2218,7 +2218,7 @@
       const labels = data.map((row) => row.variety__name || 'Unknown');
       const values = data.map((row) => Number(row.count || 0));
 
-      if (!labels.length) {
+      if (!labels.length || !values.some((value) => value > 0)) {
         renderChartEmpty('varietyChart', 'No variety data yet', 'Add planting cycles to build this distribution.');
         return;
       }
@@ -2234,13 +2234,37 @@
             hoverBackgroundColor: PALETTE.brandDeep,
             borderRadius: 4,
             borderSkipped: false,
-            maxBarThickness: 44
+            maxBarThickness: 26
           }]
         },
         options: baseOptions({
-          scales: cartesianScales({
-            y: { ticks: { color: PALETTE.muted, precision: 0, stepSize: 1, maxTicksLimit: 5 } }
-          })
+          indexAxis: 'y',
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: toRgba(PALETTE.grid, 0.7), drawBorder: false },
+              border: { display: false },
+              ticks: { color: PALETTE.muted, precision: 0, maxTicksLimit: 5 },
+              title: {
+                display: true,
+                text: 'Plantings',
+                color: PALETTE.muted,
+                font: { size: 11, weight: '600' }
+              }
+            },
+            y: {
+              grid: { display: false, drawBorder: false },
+              border: { color: PALETTE.grid },
+              ticks: {
+                color: PALETTE.text,
+                font: { size: 11 },
+                callback: function (value) {
+                  const label = this.getLabelForValue(value);
+                  return label && label.length > 18 ? label.slice(0, 17) + '…' : label;
+                }
+              }
+            }
+          }
         })
       });
 
@@ -2267,17 +2291,41 @@
           datasets: [{
             label: 'Views',
             data: values,
-            backgroundColor: PALETTE.ramp.map((color) => toRgba(color, 0.9)),
+            backgroundColor: toRgba(PALETTE.brand, 0.85),
             hoverBackgroundColor: PALETTE.brandDeep,
             borderRadius: 4,
             borderSkipped: false,
-            maxBarThickness: 44
+            maxBarThickness: 26
           }]
         },
         options: baseOptions({
-          scales: cartesianScales({
-            y: { ticks: { color: PALETTE.muted, precision: 0, stepSize: 1, maxTicksLimit: 5 } }
-          })
+          indexAxis: 'y',
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: toRgba(PALETTE.grid, 0.7), drawBorder: false },
+              border: { display: false },
+              ticks: { color: PALETTE.muted, precision: 0, maxTicksLimit: 5 },
+              title: {
+                display: true,
+                text: 'Views',
+                color: PALETTE.muted,
+                font: { size: 11, weight: '600' }
+              }
+            },
+            y: {
+              grid: { display: false, drawBorder: false },
+              border: { color: PALETTE.grid },
+              ticks: {
+                color: PALETTE.text,
+                font: { size: 11 },
+                callback: function (value) {
+                  const label = this.getLabelForValue(value);
+                  return label && label.length > 18 ? label.slice(0, 17) + '…' : label;
+                }
+              }
+            }
+          }
         })
       });
 
